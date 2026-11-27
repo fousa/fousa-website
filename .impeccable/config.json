@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "src/lib/kmo-sheet.ts"
+        ],
+        "createdAt": "2026-11-27T10:13:08.454Z",
+        "reason": "Project design system: Inter, Space Grotesk and Space Mono are the site-wide fonts (src/app/layout.tsx); the sales sheet mirrors them by design, line predates this session (a69e58a)"
+      }
+    ]
+  }
+}
