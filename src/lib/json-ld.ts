@@ -37,3 +37,90 @@ export function buildProjectJsonLd({
     ...(project.year && {dateCreated: String(project.year)}),
   }
 }
+
+/**
+ * `@id` of the site-wide Person entity (rendered by the locale layout), so
+ * other JSON-LD on the site can point at the same identity.
+ */
+export const PERSON_ID = 'https://fousa.be/#person'
+
+/** A KMO package as the page has it once the incomplete ones are dropped. */
+export type KmoOfferInput = {
+  name: string
+  summary?: string | null
+  priceFrom: number
+  priceTo: number
+  maintenanceFrom?: number | null
+  /** In-page anchor of the package card ("pakket-1"). */
+  anchor: string
+}
+
+/**
+ * Builds the JSON-LD Service for the KMO page: one Offer per package with its
+ * build price range and, when set, the monthly maintenance price. Prices are
+ * excl. VAT, as on the page. The provider is the site-wide Person.
+ */
+export function buildKmoServiceJsonLd({
+  name,
+  description,
+  url,
+  providerName,
+  packages,
+}: {
+  name: string
+  description?: string | null
+  /** Canonical URL of the KMO page. */
+  url: string
+  providerName: string
+  packages: KmoOfferInput[]
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name,
+    ...(description && {description}),
+    url,
+    serviceType: 'Software op maat',
+    inLanguage: 'nl-BE',
+    areaServed: {'@type': 'Country', name: 'België'},
+    provider: {'@type': 'Person', '@id': PERSON_ID, name: providerName, url: 'https://fousa.be'},
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'Pakketten',
+      itemListElement: packages.map((p) => ({
+        '@type': 'Offer',
+        name: p.name,
+        url: `${url}#${p.anchor}`,
+        priceCurrency: 'EUR',
+        itemOffered: {
+          '@type': 'Service',
+          name: p.name,
+          ...(p.summary && {description: p.summary}),
+        },
+        priceSpecification: [
+          {
+            '@type': 'PriceSpecification',
+            name: 'Bouw',
+            minPrice: p.priceFrom,
+            maxPrice: p.priceTo,
+            priceCurrency: 'EUR',
+            valueAddedTaxIncluded: false,
+          },
+          ...(p.maintenanceFrom != null
+            ? [
+                {
+                  '@type': 'UnitPriceSpecification',
+                  name: 'Onderhoud en hosting',
+                  minPrice: p.maintenanceFrom,
+                  priceCurrency: 'EUR',
+                  valueAddedTaxIncluded: false,
+                  unitCode: 'MON',
+                  unitText: 'per maand',
+                },
+              ]
+            : []),
+        ],
+      })),
+    },
+  }
+}

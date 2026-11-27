@@ -1,14 +1,13 @@
 /**
- * KMO page Open Graph card: the preview a prospect sees when the unlisted
- * /nl/kmo link is pasted into a mail or chat. Montage of three featured
- * screenshots with the page's eyebrow, title and description from Sanity.
+ * KMO page Open Graph card: the preview a prospect sees when the /nl/kmo
+ * link is pasted into a mail or chat. Montage of three featured screenshots
+ * with the page's eyebrow, short search title and description
+ * (`lib/kmo-content.ts`).
  */
 import {OgCard} from '@/og/OgCard'
 import {ogResponse, ogSize} from '@/og/respond'
 import {getFeaturedShots} from '@/lib/og-shots'
-import {fetchSanity} from '@/sanity/fetch'
-import {KMO_OG_QUERY} from '@/sanity/queries/kmo'
-import type {KMO_OG_QUERY_RESULT} from '@/sanity.types'
+import {KMO} from '@/lib/kmo-content'
 
 export const runtime = 'nodejs'
 export const size = ogSize
@@ -16,16 +15,13 @@ export const contentType = 'image/png'
 export const alt = 'Software op maat voor KMO’s — fousa.be'
 
 export default async function Image() {
-  const [shots, page] = await Promise.all([
-    getFeaturedShots(3),
-    fetchSanity<KMO_OG_QUERY_RESULT>(KMO_OG_QUERY),
-  ])
+  const shots = await getFeaturedShots(3)
 
   return ogResponse(
     <OgCard
-      eyebrow={page?.eyebrow ?? 'Voor KMO’s'}
-      title={page?.title ?? 'Software op maat voor KMO’s'}
-      deck={page?.description ?? ''}
+      eyebrow={KMO.eyebrow}
+      title={KMO.metaTitle}
+      deck={KMO.description}
       domain="fousa.be"
       shots={shots}
     />,

@@ -48,11 +48,13 @@ and four collections.
   localized message; drives the coloured dot in the About contact panel.
 - **Site settings** — email, ordered social links, localized meta description, OG override.
 - **Empty states** — optional per-filter-combo overrides for the project-log empty state.
-- **KMO page** — all content of the unlisted `/nl/kmo` page: intro, packages
-  (prices, features, device mock, sales-sheet copy), steps, reasons, FAQ and the
-  contact panel (email falls back to Site settings). `pnpm kmo:pdf` renders the
-  sales sheets from it (`lib/kmo-sheet.ts` + `kmo/mocks/*.html`) and uploads them
-  back into its file fields; `/kmo/<file>.pdf` serves them with a noindex header.
+
+Not in Sanity: the `/nl/kmo` page. Its copy (packages and prices, recent work,
+steps, FAQ, contact, a client quote that is `null` for now) lives in
+`lib/kmo-content.ts`, kept in the repo for now so it changes in a commit. Sanity
+only hosts its sales sheets: `pnpm kmo:pdf` renders them from that file
+(`lib/kmo-sheet.ts` + `kmo/mocks/*.html`) and uploads them as plain file assets,
+and `/kmo/<file>.pdf` serves the newest upload of each filename with a noindex header.
 
 **Collections**
 - **Timeline entry** — a row on the About career list (freelance / employed /
@@ -114,11 +116,12 @@ paths to `[locale]=en` internally and 308-redirects to canonical forms.
 - `/<slug>` (and `/nl/<slug>`) → 308 to `/work/<slug>` — collapses a legacy duplicate route.
   Top-level routes are guarded by `RESERVED` in `proxy.ts` so this collapse never swallows them.
 - `/en/...` → 308 to the unprefixed equivalent.
-- `/nl/kmo` → the unlisted KMO page (Dutch only; `/kmo` redirects there). Not in the
-  nav or sitemap, `noindex` via meta robots and an `X-Robots-Tag` header (see
-  `next.config.ts`). Not disallowed in robots.txt on purpose: crawlers must fetch
-  it to see the noindex. `/kmo/<file>.pdf` → the sales sheets, proxied from the
-  Sanity CDN by `app/kmo/[file]/route.ts` with the same header.
+- `/nl/kmo` → the KMO packages page (Dutch only; `/kmo` redirects there). Indexed
+  and in the sitemap, but not in the nav; on that page the top bar's "Hire me"
+  becomes "Plan een verkenning" and jumps to its contact panel.
+  `/kmo/<file>.pdf` → the sales sheets, proxied from the Sanity CDN by
+  `app/kmo/[file]/route.ts` with an `X-Robots-Tag: noindex` header (also set in
+  `next.config.ts` for its 404s): they repeat the page, so only the page is indexed.
 - `/studio` → embedded Sanity Studio (no locale prefix). `/api/revalidate` → webhook.
 
 Internal links use `localizedHref(locale, path)` (`lib/href.ts`); metadata uses
@@ -321,10 +324,12 @@ than formal WCAG certification:
   below, so the root carries no static share image of its own.
 - **robots.txt** (`app/robots.ts`) allows all, blocks `/studio/`, points at the sitemap.
 - **sitemap.xml** (`app/sitemap.ts`) lists both locales of `/`, `/about`, `/gallery`,
-  and every case study with a body or gallery (depth-`none` projects 404, so they're excluded).
-- **JSON-LD** (`components/seo/JsonLd.tsx`) emits a site-wide `Person` and a per-case-study
-  `CreativeWork` (`lib/json-ld.ts`), escaping `<` to prevent tag breakout; its `image`
-  points at the page's own `opengraph-image` route.
+  the privacy policies, the Dutch-only `/nl/kmo`, and every case study with a body or gallery (depth-`none` projects 404, so they're excluded).
+- **JSON-LD** (`components/seo/JsonLd.tsx`) emits a site-wide `Person` (with an `@id`
+  other entities point at) and a per-case-study `CreativeWork` (`lib/json-ld.ts`),
+  escaping `<` to prevent tag breakout; its `image` points at the page's own
+  `opengraph-image` route. `/nl/kmo` adds a `Service` with one `Offer` per package
+  (build price range plus monthly maintenance, excl. VAT).
 - **Share cards** — every shareable route owns an `opengraph-image.tsx` (home,
   `/about`, `/gallery`, `/work/[slug]`) that Next wires to `og:image` +
   `twitter:image`. They render a shared dark split card (`og/OgCard.tsx`) via

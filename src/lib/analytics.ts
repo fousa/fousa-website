@@ -45,6 +45,7 @@ type Events = {
       | "instagram"
       | "cv"
       | "pdf"
+      | "booking"
       | "live";
     href: string;
     locale: string;

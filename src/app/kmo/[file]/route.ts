@@ -1,12 +1,12 @@
 /**
  * `/kmo/<file>.pdf` — the KMO sales sheets, served from fousa.be instead of
- * the Sanity CDN so they keep a stable URL and carry `X-Robots-Tag: noindex`
- * like the page that links them.
+ * the Sanity CDN so they keep a stable URL and carry `X-Robots-Tag: noindex`:
+ * they repeat the /nl/kmo page, which is the one search engines should list.
  *
- * Only filenames the PDF script produces are accepted, and only files
- * attached to the KMO page singleton resolve (see KMO_PDF_QUERY), so this is
- * not an open proxy onto the Sanity asset store. Responses are cached like
- * the pages (1 h, purged by the Sanity webhook).
+ * Only filenames the PDF script produces are accepted, and the newest file
+ * asset with that name is served (see KMO_PDF_QUERY), so this is not an
+ * open proxy onto the Sanity asset store. Responses are cached for an hour,
+ * so a freshly uploaded sheet can take that long to show up.
  */
 import {fetchSanity} from '@/sanity/fetch'
 import {KMO_PDF_QUERY} from '@/sanity/queries/kmo'

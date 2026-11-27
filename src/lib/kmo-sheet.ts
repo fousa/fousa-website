@@ -1,7 +1,7 @@
 /**
  * Printable A4 sales sheet for one KMO package, as HTML for headless Chrome
- * (`pnpm kmo:pdf`). Built from the KMO page singleton in Sanity, so the
- * sheets always match the page.
+ * (`pnpm kmo:pdf`). Built from the same copy as the page (`kmo-content.ts`),
+ * so the sheets always match it.
  *
  * Markup and inline styles are kept as exported from the "Fousa pakketten"
  * design canvas (fousa.be minimal-modern tokens, light theme; the dark price

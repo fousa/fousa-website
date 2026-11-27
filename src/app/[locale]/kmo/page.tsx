@@ -1,52 +1,63 @@
 /**
- * KMO page at /nl/kmo — unlisted: not in the nav or the sitemap and marked
- * `noindex` (meta robots here, `X-Robots-Tag` in next.config.ts), it is
- * shared by link with prospective small-business clients.
+ * KMO page at /nl/kmo: software packages for small businesses. Indexed and
+ * in the sitemap, but not in the nav; its JSON-LD describes the packages as
+ * a Service with one Offer each.
  *
- * Hero with a package overview, the packages (each with its sales-sheet
- * PDF), how an engagement runs, why work with me, a short FAQ and the dark
- * contact panel. All copy comes from the KMO page singleton in Sanity; the
- * section labels stay here. Dutch only: the English path redirects here.
+ * Hero with a package overview, the packages (each with its pain points and
+ * sales-sheet PDF), recent work with a link to the full log (plus a client
+ * quote once there is one), how an engagement runs, why work with me, a
+ * short FAQ and the dark contact panel, whose main link opens the booking
+ * agenda with email and phone as the alternatives. All copy lives in
+ * `lib/kmo-content.ts`; the section labels stay here. The sales-sheet PDFs
+ * are hosted in Sanity (see `app/kmo/[file]/route.ts`). Dutch only: the
+ * English path redirects here.
  */
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isLocale } from "@/i18n/config";
-import { fetchSanity } from "@/sanity/fetch";
-import { KMO_PAGE_QUERY } from "@/sanity/queries/kmo";
-import type { KMO_PAGE_QUERY_RESULT } from "@/sanity.types";
 import { AvailabilityBadge } from "@/components/about/AvailabilityBadge";
 import { OutboundLink } from "@/components/layout/OutboundLink";
 import { DeviceMock } from "@/components/kmo/DeviceMock";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { buildKmoServiceJsonLd } from "@/lib/json-ld";
 import {
+  ALL_SHEETS_FILENAME,
   KMO_PATH,
   KMO_URL,
   formatEuro,
   formatPriceRange,
-  isKmoMock,
   packageAnchor,
   packageNumber,
+  sheetFilename,
   sheetHref,
   telHref,
 } from "@/lib/kmo";
+import { KMO as page } from "@/lib/kmo-content";
 
 /**
  * Section label. `text-muted` rather than the site's usual `text-faint`:
  * these are the page's h2s, so they need AA contrast in both themes.
  */
 const EYEBROW = "font-mono text-[11px] font-semibold uppercase tracking-[0.09em] text-muted";
+/** Small mono label inside a card ("Herken je dit?"). */
+const LABEL = "font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-muted";
+/** Label/value row, as in a package's feature list. */
+const ROW =
+  "grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-2 min-[380px]:grid-cols-[104px_minmax(0,1fr)]";
 /** Display-type text link with the coral arrow. */
 const ARROW_LINK =
   "inline-flex min-h-11 items-center font-display text-[14px] font-semibold text-ink transition-colors hover:text-text";
+/** The contact panel's main link: the booking agenda, or the email without one. */
+const PANEL_LINK =
+  "inline-flex min-h-11 max-w-full items-center font-display text-[22px] font-bold tracking-[-0.02em] text-panel-text [overflow-wrap:anywhere] min-[380px]:text-[24px] md:text-[32px]";
+/** The project log on the homepage, where "Bekijk al mijn projecten" lands. */
+const PORTFOLIO_ANCHOR = "#work";
 const ARROW = (
   <span aria-hidden className="text-accent">
     &nbsp;→
   </span>
 );
-
-function getPage() {
-  return fetchSanity<KMO_PAGE_QUERY_RESULT>(KMO_PAGE_QUERY);
-}
 
 export async function generateMetadata({
   params,
@@ -54,18 +65,16 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale } = await params;
-  // Unlisted on every path: the English URL only redirects, but say so anyway.
-  const robots = { index: false, follow: false };
-  if (locale !== "nl") return { robots };
+  // The English URL only redirects to the Dutch page.
+  if (locale !== "nl") return {};
 
-  const page = await getPage();
-  const title = page?.title ?? undefined;
-  const description = page?.description ?? undefined;
+  // The heading is a full sentence; search results get the short title.
+  const title = page.metaTitle;
+  const description = page.description;
 
   return {
     title,
     description,
-    robots,
     // Dutch only, so a canonical without hreflang alternates.
     alternates: { canonical: KMO_URL },
     openGraph: {
@@ -121,23 +130,26 @@ export default async function KmoPage({
   // There is no English version; the footer's language switch lands here too.
   if (locale !== "nl") redirect(`/nl${KMO_PATH}`);
 
-  const page = await getPage();
-  if (!page?.title) notFound();
-
-  const packages = (page.packages ?? []).flatMap((p, i) =>
-    p.name && p.priceFrom != null && p.priceTo != null
-      ? [{ ...p, name: p.name, priceFrom: p.priceFrom, priceTo: p.priceTo, anchor: packageAnchor(i), number: packageNumber(i) }]
-      : [],
-  );
-  const steps = page.steps ?? [];
-  const reasons = page.reasons ?? [];
-  const faq = page.faq ?? [];
-  const email = page.email?.trim() || null;
-  const phone = page.phone?.trim() || null;
-  const cta = page.contactTitle ?? "Neem contact op";
+  const packages = page.packages.map((p, i) => ({
+    ...p,
+    anchor: packageAnchor(i),
+    number: packageNumber(i),
+    pdfFile: sheetFilename(i, p.shortName),
+  }));
+  const { projects, quote, steps, reasons, faq, email, phone } = page;
+  const cta = page.contactTitle;
+  const booking = page.bookingUrl?.trim() || null;
+  const jsonLd = buildKmoServiceJsonLd({
+    name: page.metaTitle,
+    description: page.description,
+    url: KMO_URL,
+    providerName: page.signature,
+    packages,
+  });
 
   return (
     <main id="main">
+      <JsonLd data={jsonLd} />
       {/* Hero + package overview */}
       <section
         aria-labelledby="kmo-title"
@@ -158,10 +170,17 @@ export default async function KmoPage({
             </p>
           )}
           <div className="mt-5 flex flex-col font-display text-[15px] font-semibold text-ink sm:flex-row sm:gap-x-7">
-            <a href="#verkenning" className="inline-flex min-h-11 items-center">
-              {cta}
-              {ARROW}
-            </a>
+            {booking ? (
+              <OutboundLink kind="booking" href={booking} locale={locale} className="inline-flex min-h-11 items-center">
+                {cta}
+                {ARROW}
+              </OutboundLink>
+            ) : (
+              <a href="#verkenning" className="inline-flex min-h-11 items-center">
+                {cta}
+                {ARROW}
+              </a>
+            )}
             {packages.length > 0 && (
               <a href="#pakketten" className="inline-flex min-h-11 items-center">
                 Bekijk de pakketten
@@ -169,6 +188,10 @@ export default async function KmoPage({
               </a>
             )}
           </div>
+          {/* Says what the booking link opens, so it only shows with one. */}
+          {booking && page.ctaNote && (
+            <p className="mt-1 font-mono text-[12px] leading-[1.5] text-muted">{page.ctaNote}</p>
+          )}
         </div>
 
         {packages.length > 0 && (
@@ -182,7 +205,7 @@ export default async function KmoPage({
             </div>
             <ul role="list">
               {packages.map((p) => (
-                <li key={p._key}>
+                <li key={p.anchor}>
                   <a
                     href={`#${p.anchor}`}
                     className="grid min-h-11 grid-cols-[28px_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-line py-3.5 text-ink transition-colors hover:bg-hover md:grid-cols-[32px_minmax(0,1fr)_auto]"
@@ -212,17 +235,20 @@ export default async function KmoPage({
           className="scroll-mt-20 border-t border-line px-5 py-10 md:px-11"
         >
           <h2 id="pakketten-title" className={EYEBROW}>Pakketten</h2>
+          {page.packagesNote && (
+            <p className="mt-3 max-w-[560px] text-pretty text-[15px] leading-[1.55] text-text">{page.packagesNote}</p>
+          )}
           <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
             {packages.map((p) => {
-              const features = (p.features ?? []).filter((f) => !f.sheetOnly && f.name);
+              const features = p.features.filter((f) => !f.sheetOnly);
               return (
                 <article
-                  key={p._key}
+                  key={p.anchor}
                   id={p.anchor}
                   aria-labelledby={`${p.anchor}-title`}
                   className="flex min-w-0 scroll-mt-20 flex-col"
                 >
-                  {isKmoMock(p.mock) && <DeviceMock kind={p.mock} />}
+                  <DeviceMock kind={p.mock} />
                   <p aria-hidden className="mt-5 font-mono text-[12px] text-muted">{p.number}</p>
                   <h3
                     id={`${p.anchor}-title`}
@@ -234,13 +260,23 @@ export default async function KmoPage({
                   {p.audience && (
                     <p className="mt-2.5 font-mono text-[12px] leading-[1.5] text-muted">{p.audience}</p>
                   )}
+                  {p.painPoints.length > 0 && (
+                    <div className="mt-5">
+                      <p className={LABEL}>Herken je dit?</p>
+                      <ul role="list" className="mt-2 flex flex-col gap-1.5">
+                        {p.painPoints.map((point, i) => (
+                          <li key={`${i}-${point}`} className="flex gap-2.5 text-[14px] leading-[1.5] text-text">
+                            <span aria-hidden className="mt-[0.6em] size-[5px] shrink-0 rounded-full bg-faint" />
+                            {point}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {features.length > 0 && (
                     <dl className="mt-5 border-t border-line">
                       {features.map((f) => (
-                        <div
-                          key={f._key}
-                          className="grid grid-cols-[88px_minmax(0,1fr)] items-baseline gap-3 border-b border-line py-2 min-[380px]:grid-cols-[104px_minmax(0,1fr)]"
-                        >
+                        <div key={f.name} className={ROW}>
                           <dt className="font-display text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">
                             {f.name}
                           </dt>
@@ -261,26 +297,79 @@ export default async function KmoPage({
                         </span>
                       )}
                     </p>
-                    {p.pdfFile && (
-                      <OutboundLink
-                        kind="pdf"
-                        href={sheetHref(p.pdfFile)}
-                        locale={locale}
-                        download
-                        className={ARROW_LINK}
-                      >
-                        {/* One span: flex would trim the spaces around the sr-only part. */}
-                        <span>
-                          Download het verkoopblad<span className="sr-only"> van {p.name}</span> (PDF)
-                        </span>
-                        {ARROW}
-                      </OutboundLink>
-                    )}
+                    <OutboundLink
+                      kind="pdf"
+                      href={sheetHref(p.pdfFile)}
+                      locale={locale}
+                      download
+                      className={ARROW_LINK}
+                    >
+                      {/* One span: flex would trim the spaces around the sr-only part. */}
+                      <span>
+                        Download het verkoopblad<span className="sr-only"> van {p.name}</span> (PDF)
+                      </span>
+                      {ARROW}
+                    </OutboundLink>
                   </div>
                 </article>
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* Recent work, styled like the package cards, then the way to the full log */}
+      {(projects.length > 0 || quote) && (
+        <section aria-labelledby="recent-title" className="border-t border-line px-5 py-10 md:px-11">
+          <h2 id="recent-title" className={EYEBROW}>Wat ik recent bouwde</h2>
+          {projects.length > 0 && (
+            <>
+              <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+                {projects.map((p, i) => (
+                  <article key={p.name} aria-labelledby={`project-${i + 1}`} className="flex min-w-0 flex-col">
+                    <p aria-hidden className="font-mono text-[12px] text-muted">{packageNumber(i)}</p>
+                    <h3
+                      id={`project-${i + 1}`}
+                      className="mt-1.5 font-display text-[22px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink"
+                    >
+                      {p.name}
+                    </h3>
+                    {p.kind && <p className="mt-2 font-mono text-[12px] leading-[1.5] text-muted">{p.kind}</p>}
+                    <p className="mt-2.5 text-[15px] leading-[1.55] text-text">{p.body}</p>
+                    {/* Bottom-aligned across a row, like the package prices. */}
+                    <div className="mt-auto pt-5">
+                      <div className="border-t border-line pt-3">
+                        <p className={LABEL}>Voor jouw zaak</p>
+                        <p className="mt-1.5 text-[14px] leading-[1.5] text-ink">{p.kmoLink}</p>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p className="mt-8">
+                <Link href={`/nl${PORTFOLIO_ANCHOR}`} className={ARROW_LINK}>
+                  Bekijk al mijn projecten
+                  {ARROW}
+                </Link>
+              </p>
+            </>
+          )}
+          {/* Client quote: its Studio field is hidden for now, so this stays empty
+              until the field is switched back on and filled in. */}
+          {quote && (
+            <figure className={projects.length > 0 ? "mt-10 border-t border-line pt-8" : "mt-6"}>
+              <blockquote className="max-w-[760px] text-pretty font-display text-[22px] font-semibold leading-[1.35] tracking-[-0.015em] text-ink md:text-[26px]">
+                <p>
+                  <span aria-hidden className="text-accent">“</span>
+                  {quote.text}
+                  <span aria-hidden className="text-accent">”</span>
+                </p>
+              </blockquote>
+              <figcaption className="mt-3 font-mono text-[12px] leading-[1.5] text-muted">
+                {[quote.name, [quote.role, quote.company].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}
+              </figcaption>
+            </figure>
+          )}
         </section>
       )}
 
@@ -290,7 +379,7 @@ export default async function KmoPage({
           <h2 id="werkwijze-title" className={EYEBROW}>Werkwijze</h2>
           <ol role="list" className="mt-6 grid gap-6 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4">
             {steps.map((step, i) => (
-              <li key={step._key} className="border-t border-line pt-3.5">
+              <li key={step.title} className="border-t border-line pt-3.5">
                 <p aria-hidden className="flex items-center gap-[7px] font-mono text-[12px] text-muted">
                   {i === 0 && <span className="size-[7px] rounded-full bg-accent" />}
                   {packageNumber(i)}
@@ -309,7 +398,7 @@ export default async function KmoPage({
           <h2 id="waarom-title" className={EYEBROW}>Waarom met mij</h2>
           <div className="mt-6 grid gap-7 md:grid-cols-3 md:gap-8">
             {reasons.map((reason) => (
-              <div key={reason._key}>
+              <div key={reason.title}>
                 <h3 className="font-display text-[16px] font-semibold text-ink">{reason.title}</h3>
                 <p className="mt-1.5 max-w-[400px] text-[14px] leading-[1.6] text-text">{reason.body}</p>
                 {reason.linkLabel && reason.linkHref && (
@@ -328,7 +417,7 @@ export default async function KmoPage({
           <dl className="mt-4 border-b border-line">
             {faq.map((item) => (
               <div
-                key={item._key}
+                key={item.question}
                 className="grid gap-1.5 border-t border-line py-[18px] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-8"
               >
                 <dt className="font-display text-[16px] font-semibold text-ink">{item.question}</dt>
@@ -356,23 +445,51 @@ export default async function KmoPage({
         {page.contactBody && (
           <p className="mt-3 max-w-[560px] text-[16px] leading-[1.6] text-panel-muted">{page.contactBody}</p>
         )}
-        {email && (
+        {/* The booking link is the big one when set; email and phone follow as the alternatives. */}
+        {booking ? (
           <OutboundLink
-            kind="email"
-            href={`mailto:${email}`}
+            kind="booking"
+            href={booking}
             locale={locale}
-            className="mt-6 inline-flex min-h-11 max-w-full items-center font-display text-[22px] font-bold tracking-[-0.02em] text-panel-text [overflow-wrap:anywhere] min-[380px]:text-[24px] md:text-[32px]"
+            className={`mt-6 ${PANEL_LINK}`}
           >
-            {accentedEmail(email)}
+            {/* One span, so the arrow wraps with the last word. */}
+            <span>
+              Kies een moment in mijn agenda
+              {ARROW}
+            </span>
           </OutboundLink>
+        ) : (
+          email && (
+            <OutboundLink kind="email" href={`mailto:${email}`} locale={locale} className={`mt-6 ${PANEL_LINK}`}>
+              {accentedEmail(email)}
+            </OutboundLink>
+          )
         )}
-        <div className="mt-4 flex flex-col text-sm text-panel-muted sm:flex-row sm:flex-wrap sm:gap-x-6">
+        {booking && (email || phone) && <p className="mt-5 text-sm text-panel-muted">Liever mailen of bellen?</p>}
+        <div
+          className={`${booking && (email || phone) ? "mt-1" : "mt-4"} flex flex-col text-sm text-panel-muted sm:flex-row sm:flex-wrap sm:gap-x-6`}
+        >
+          {booking && email && (
+            <OutboundLink
+              kind="email"
+              href={`mailto:${email}`}
+              locale={locale}
+              className="inline-flex min-h-11 items-center font-medium text-panel-text [overflow-wrap:anywhere]"
+            >
+              {email}
+            </OutboundLink>
+          )}
           {phone && (
             <OutboundLink
               kind="phone"
               href={telHref(phone)}
               locale={locale}
-              className="inline-flex min-h-11 items-center transition-colors hover:text-panel-text"
+              className={
+                booking
+                  ? "inline-flex min-h-11 items-center font-medium text-panel-text"
+                  : "inline-flex min-h-11 items-center transition-colors hover:text-panel-text"
+              }
             >
               <span>
                 <span className="sr-only">Bel </span>
@@ -380,17 +497,15 @@ export default async function KmoPage({
               </span>
             </OutboundLink>
           )}
-          {page.allPdfFile && (
-            <OutboundLink
-              kind="pdf"
-              href={sheetHref(page.allPdfFile)}
-              locale={locale}
-              download
-              className="inline-flex min-h-11 items-center transition-colors hover:text-panel-text"
-            >
-              Download alle verkoopbladen (PDF)
-            </OutboundLink>
-          )}
+          <OutboundLink
+            kind="pdf"
+            href={sheetHref(ALL_SHEETS_FILENAME)}
+            locale={locale}
+            download
+            className="inline-flex min-h-11 items-center transition-colors hover:text-panel-text"
+          >
+            Download alle verkoopbladen (PDF)
+          </OutboundLink>
         </div>
       </section>
     </main>

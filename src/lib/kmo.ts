@@ -1,9 +1,8 @@
 /**
- * Helpers for the unlisted KMO page (`/nl/kmo`) and its sales sheets.
+ * Helpers for the KMO page (`/nl/kmo`) and its sales sheets.
  *
- * The content itself lives in the KMO page singleton in Sanity
- * (`sanity/schemas/kmo-page.ts`); this file only derives what is shown from
- * it: numbering, anchors, price formatting, PDF names and links. Shared by
+ * The content itself lives in `kmo-content.ts`; this file only derives what
+ * is shown from it: numbering, anchors, price formatting, PDF names and links. Shared by
  * the page and by `scripts/build-kmo-pdf.ts`, so it stays free of Next and
  * Sanity imports.
  */

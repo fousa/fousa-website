@@ -1,36 +1,66 @@
 /**
- * The KMO page content as it shipped before it moved into Sanity: the seed
- * for `pnpm kmo:seed`. After seeding, the Studio is the source of truth and
- * this file is only a starting point for a fresh dataset.
+ * All copy of the KMO page (`/nl/kmo`) and its sales sheets, kept in the repo
+ * for now rather than in Sanity: change it here and commit. After changing
+ * anything that is on a sheet (packages, steps, contact), run `pnpm kmo:pdf`
+ * to re-render and upload the PDFs.
+ *
+ * Shared by the page, its share card and `scripts/build-kmo-pdf.ts`, so it
+ * stays free of Next and Sanity imports. Dutch only. House style: natural
+ * Flemish, not too formal, and no dashes as punctuation ("1 à 2 dagen").
  */
+import type {KmoMock} from './kmo'
 
-type Feature = {name: string; detail: string; sheetOnly?: boolean}
-
-export type KmoPackageSeed = {
+export type KmoFeature = {
   name: string
+  detail: string
+  /** Listed on the sales sheet but not on the page. */
+  sheetOnly?: boolean
+}
+
+export type KmoPackage = {
+  name: string
+  /** Sheet header and PDF filename. */
   shortName: string
   summary: string
   audience: string
-  features: Feature[]
+  features: KmoFeature[]
+  /** Build price range and monthly maintenance, in whole euros excl. VAT. */
   priceFrom: number
   priceTo: number
   maintenanceFrom: number
-  mock: 'phone' | 'portal' | 'tool'
+  mock: KmoMock
+  /** "Herken je dit?": on the package card and the sheet (max. 4 fit the sheet). */
+  painPoints: string[]
   sheetHeadline: string
   sheetIntro: string
-  painPoints: string[]
+  /** One short line per step, same order as `steps`, in the sheet's timeline. */
   stepNotes: string[]
+  /** Follows "Alle prijzen exclusief btw." in the sheet's price block. */
   ownershipNote: string
 }
 
-export const KMO_PAGE_CONTENT = {
+export type KmoProject = {
+  name: string
+  /** Who it was for, honestly: "Eigen project", "Voor een vereniging", … */
+  kind: string
+  body: string
+  /** One sentence under "Voor jouw zaak": why it matters to a business owner. */
+  kmoLink: string
+}
+
+export type KmoQuote = {text: string; name: string; role?: string; company?: string}
+
+export const KMO = {
   eyebrow: 'Voor KMO’s · web en mobiel',
-  title: 'Software op maat voor KMO’s',
+  title: 'Van papieren werkbonnen en Excel naar een tool die blijft werken',
+  metaTitle: 'Software op maat voor KMO’s',
   description:
-    'Apps en webtools die papier, losse Excel-bestanden en eindeloze mails vervangen. Drie vaste pakketten met een duidelijke prijsvork en onderhoud.',
+    'Werkbon-apps, klantenportalen en interne tools voor installateurs en aannemers. Vaste prijsvork, maandelijks onderhoud en jij blijft eigenaar van alles.',
   intro:
-    'Ik bouw apps en webtools die papier, losse Excel-bestanden en eindeloze mails vervangen. Drie vaste pakketten met een duidelijke prijsvork, en onderhoud zodat het blijft werken.',
-  overviewNote: 'Elk pakket start met een verkenning van 1–2 dagen',
+    'Ik bouw werkbon-apps, klantenportalen en interne tools voor installateurs en aannemers. Vaste prijsvork, maandelijks onderhoud, jij blijft eigenaar.',
+  overviewNote: 'Elk pakket start met een verkenning van 1 à 2 dagen',
+  ctaNote: 'Eerst een gesprek van 20 minuten, op een moment dat jou past',
+  packagesNote: 'Start klein met één workflow, breid later uit.',
   packages: [
     {
       name: 'Werkbon- en inspectie-app',
@@ -38,7 +68,7 @@ export const KMO_PAGE_CONTENT = {
       summary: 'Werkbonnen en inspecties op je gsm, ook zonder bereik. Het rapport maakt zichzelf.',
       audience: 'Voor installateurs, technici en inspecteurs',
       features: [
-        {name: 'App', detail: 'iPhone en iPad, Android in overleg'},
+        {name: 'App', detail: 'iPhone en iPad, en Android als je veldteam dat nodig heeft'},
         {name: 'Checklists', detail: 'Per type werk of toestel'},
         {name: "Foto's", detail: 'Met opmerkingen en handtekening'},
         {name: 'Offline', detail: 'Synchroniseert zodra er bereik is'},
@@ -53,12 +83,12 @@ export const KMO_PAGE_CONTENT = {
       sheetIntro:
         "Voor installateurs, technici en inspecteurs die nu werken met papier, foto's in WhatsApp en rapporten die 's avonds worden overgetypt.",
       painPoints: [
-        'Werkbonnen die achteraf worden overgetypt',
-        "Foto's en handtekeningen die zoekraken",
+        "Werkbonnen die 's avonds nog worden overgetypt",
+        "Foto's van de werf die in WhatsApp rondzwerven",
         'Geen bereik in kelders en technische ruimtes',
       ],
       stepNotes: [
-        '1–2 dagen, €1.250. Verrekend als je doorgaat.',
+        '1 à 2 dagen, €1.250. Verrekend als je doorgaat.',
         'Na elke fase test je met je team',
         'Op de toestellen van je team',
         'Updates, hosting en hulp',
@@ -86,12 +116,12 @@ export const KMO_PAGE_CONTENT = {
       sheetIntro:
         'Voor aannemers, maatwerkbedrijven en dienstverleners die klanten op de hoogte houden van lopende bestellingen of dossiers.',
       painPoints: [
-        'Klanten die bellen: hoe ver staat het?',
-        'Documenten verspreid over mailboxen',
+        'Klanten die bellen om te vragen hoe ver het staat',
+        'Offertes en plannen verspreid over mailboxen',
         'Elke week dezelfde vragen beantwoorden',
       ],
       stepNotes: [
-        '1–2 dagen, €1.250. Verrekend als je doorgaat.',
+        '1 à 2 dagen, €1.250. Verrekend als je doorgaat.',
         'Na elke fase test je met een paar klanten',
         'Op je eigen domein, met uitleg',
         'Updates, hosting en hulp',
@@ -120,27 +150,50 @@ export const KMO_PAGE_CONTENT = {
       sheetIntro:
         "Voor KMO's die planning, voorraad of offertes bijhouden in gedeelde Excel-bestanden die maar één collega echt begrijpt.",
       painPoints: [
-        'Vijf versies van hetzelfde bestand',
-        'Formules die breken als iemand iets schuift',
-        'Alles hangt af van die ene collega',
+        'Vijf versies van hetzelfde Excel-bestand',
+        'Formules die breken als iemand een kolom verschuift',
+        'Alles hangt af van die ene collega die het bestand snapt',
       ],
       stepNotes: [
-        '1–2 dagen, €1.250. Verrekend als je doorgaat.',
+        '1 à 2 dagen, €1.250. Verrekend als je doorgaat.',
         'Na elke fase test je met je team',
         'Gegevens overgezet, team wegwijs',
         'Updates, hosting en hulp',
       ],
       ownershipNote: 'Je tool en je gegevens blijven van jou.',
     },
-  ] satisfies KmoPackageSeed[],
+  ] satisfies KmoPackage[],
+  projects: [
+    {
+      name: 'Website voor een vliegclub',
+      kind: 'Voor een vereniging · website met beheeromgeving',
+      body: 'Leden, planning en info zaten verspreid over mails en losse documenten. Ik bouwde een website met een beheeromgeving achter, zodat het bestuur alles zelf bijwerkt zonder technische kennis.',
+      kmoLink:
+        'Zo werkt ook een klantenportaal: je klanten zien zelf hoe ver hun dossier staat, en jij krijgt minder telefoontjes.',
+    },
+    {
+      name: 'Briefing-tool voor piloten',
+      kind: 'Voor een vereniging · interne tool',
+      body: 'Piloten moesten voor elke vlucht een briefing samenstellen uit verschillende bronnen. Ik bouwde een tool waarmee je in een paar minuten een duidelijke briefing maakt via een eenvoudig CMS.',
+      kmoLink:
+        'Hetzelfde principe als een werkbon of een inspectie: vaste structuur, snel ingevuld, altijd volledig.',
+    },
+    {
+      name: 'CMS voor een lokale zaak',
+      kind: 'Eigen project · beheersysteem',
+      body: "Een eigen beheersysteem waarmee de eigenaar teksten, foto's en aanbod zelf aanpast, zonder telkens een webbouwer te moeten bellen.",
+      kmoLink:
+        'Zo werkt ook een interne tool: jij en je team passen planning, voorraad of offertes zelf aan, op één plek in plaats van in tien Excel-bestanden.',
+    },
+  ] satisfies KmoProject[],
   steps: [
     {
       title: 'Verkenning',
-      body: '1–2 dagen samen kijken hoe jullie nu werken. Je krijgt een voorstel: wat we bouwen, in welke fases, en wat het kost. €1.250, verrekend als je doorgaat.',
+      body: '1 à 2 dagen samen kijken hoe jullie nu werken. Je krijgt een voorstel: wat we bouwen, in welke fases, en wat het kost. €1.250, verrekend als je doorgaat.',
     },
     {
       title: 'Bouw in fases',
-      body: 'Korte fases met na elke fase iets dat werkt. Je test met je eigen team of klanten, en we sturen bij voor het te laat is.',
+      body: 'Korte fases met na elke fase iets dat werkt. Je test met je eigen team of klanten, en we sturen bij voor het te laat is. Ik werk met AI om sneller te bouwen, niet om te experimenteren op jouw zaak. Jij krijgt werkende software, in weken in plaats van maanden.',
     },
     {
       title: 'Livegang',
@@ -185,7 +238,8 @@ export const KMO_PAGE_CONTENT = {
     },
     {
       question: 'Hoe lang duurt het?',
-      answer: 'Dat hangt af van de omvang. Na de verkenning krijg je een planning per fase.',
+      answer:
+        'Meestal 4 tot 8 weken na de verkenning, afhankelijk van de omvang. Na de verkenning krijg je een planning per fase.',
     },
     {
       question: 'En als het na de verkenning niet klikt?',
@@ -196,5 +250,18 @@ export const KMO_PAGE_CONTENT = {
   contactTitle: 'Plan een verkenning',
   contactBadge: 'Beschikbaar voor een verkenning',
   contactBody:
-    'Vertel kort hoe jullie nu werken en waar het knelt. Dan plannen we 1 à 2 dagen om het samen uit te zoeken.',
+    'We starten met een gesprek van 20 minuten. Je vertelt hoe jullie nu werken en waar het knelt, en ik zeg eerlijk of een verkenning zin heeft. Dan plannen we 1 à 2 dagen om het samen uit te zoeken.',
+  /** The agenda link for the 20-minute intro call: [AGENDALINK]. Until it is
+   *  set, the hero button and the contact panel fall back to email. */
+  bookingUrl: null as string | null,
+  email: 'jelle@fousa.be',
+  phone: '+32 494 86 03 25',
+  /** Name on the sheets and the provider in the page's JSON-LD. */
+  signature: 'Jelle Vandebeeck',
+  /**
+   * A quote from a business owner, under the recent work. Off until there is
+   * a real one; replace `null` with something like:
+   *   {text: 'Wat de zaakvoerder letterlijk zei', name: 'Voornaam Naam', role: 'Zaakvoerder', company: 'Bedrijf'}
+   */
+  quote: null as KmoQuote | null,
 }

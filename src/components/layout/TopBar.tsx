@@ -3,14 +3,22 @@
  * Site header: wordmark, inline nav (md+) and a mobile hamburger menu.
  * Sticky at the top — transparent when at the very top of the page, gains a
  * hairline border + translucent backdrop-blur once the user scrolls.
+ *
+ * The KMO page has no nav link (it is reached by search and shared links),
+ * but on that page the "Hire me" link becomes its own call to action and
+ * jumps to the page's contact panel instead of the About page.
  */
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { t } from "@/i18n/messages";
 import type { Locale } from "@/i18n/config";
 import { localizedHref } from "@/lib/href";
+import { KMO_PATH } from "@/lib/kmo";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { useScrolled } from "./use-scrolled";
+
+const KMO_HREF = localizedHref("nl", KMO_PATH);
 
 export function TopBar({ locale }: { locale: Locale }) {
   const sentinel = useRef<HTMLDivElement>(null);
@@ -22,11 +30,16 @@ export function TopBar({ locale }: { locale: Locale }) {
   // Guards the focus-return effect from firing on initial mount (menu starts
   // closed), which would otherwise steal focus to the hamburger on page load.
   const mounted = useRef(false);
+  const pathname = usePathname();
+  const onKmo = pathname === KMO_HREF;
   const NAV = [
     { href: localizedHref(locale, "/"), label: t(locale, "work") },
     { href: localizedHref(locale, "/gallery"), label: t(locale, "gallery") },
     { href: localizedHref(locale, "/about"), label: t(locale, "about") },
   ];
+  const cta = onKmo
+    ? { href: `${KMO_HREF}#verkenning`, label: t(locale, "planExploration") }
+    : { href: `${localizedHref(locale, "/about")}#contact`, label: t(locale, "hireMe") };
 
   // On open: move focus into the menu and allow Escape to close.
   // On close (after the first render): return focus to the trigger.
@@ -97,11 +110,8 @@ export function TopBar({ locale }: { locale: Locale }) {
               {n.label}
             </Link>
           ))}
-          <Link
-            href={`${localizedHref(locale, "/about")}#contact`}
-            className="font-semibold text-ink"
-          >
-            {t(locale, "hireMe")}
+          <Link href={cta.href} className="font-semibold text-ink">
+            {cta.label}
             <span aria-hidden className="text-accent"> →</span>
           </Link>
         </nav>
@@ -146,11 +156,8 @@ export function TopBar({ locale }: { locale: Locale }) {
               ✈
             </span>
           </Link>
-          <Link
-            href={`${localizedHref(locale, "/about")}#contact`}
-            onClick={() => setOpen(false)}
-          >
-            {t(locale, "hireMe")}
+          <Link href={cta.href} onClick={() => setOpen(false)}>
+            {cta.label}
             <span aria-hidden className="text-accent"> →</span>
           </Link>
         </nav>
