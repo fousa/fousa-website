@@ -59,10 +59,20 @@ export function sheetFilename(index: number, name: string): string {
 /** Filename of the combined sheets. */
 export const ALL_SHEETS_FILENAME = "fousa-pakketten.pdf";
 
-/** Only filenames this module would produce, so the PDF route can't be used as an open proxy. */
-export function isSheetFilename(file: string): boolean {
-  return file === ALL_SHEETS_FILENAME || /^fousa-pakket-\d+-[a-z0-9-]+\.pdf$/.test(file);
+/**
+ * Every sales-sheet filename for these packages (by short name, in order),
+ * plus the combined file. The PDF route serves only these exact names.
+ */
+export function sheetFilenames(shortNames: readonly string[]): string[] {
+  return [...shortNames.map((name, i) => sheetFilename(i, name)), ALL_SHEETS_FILENAME];
 }
+
+/**
+ * `source.name` the PDF script stamps on its uploads. The PDF route only
+ * serves assets carrying it, so another upload with the same filename
+ * (from the Studio, say) is never picked up.
+ */
+export const KMO_PDF_SOURCE = "fousa-kmo-pdf";
 
 /** Site path the page links a sales sheet with: "/kmo/fousa-pakketten.pdf". */
 export function sheetHref(file: string): string {

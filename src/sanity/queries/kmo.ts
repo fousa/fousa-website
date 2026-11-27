@@ -9,11 +9,17 @@
 import {defineQuery} from 'next-sanity'
 
 /**
- * The CDN URL of a sales sheet, looked up by filename: the newest upload
- * wins, so re-rendering replaces a sheet without touching any document. The
- * route only asks for names the PDF script produces (`isSheetFilename`), so
- * it can't be used to reach other assets.
+ * The CDN URL of a sales sheet, looked up by filename among the PDFs the
+ * sheet script uploaded (`$source` is `KMO_PDF_SOURCE`, stamped on each
+ * upload): the newest one wins, so re-rendering replaces a sheet without
+ * touching any document. The route only asks for the exact names of the
+ * current sheets (`sheetFilenames`), and other uploads never match.
  */
 export const KMO_PDF_QUERY = defineQuery(`
-  *[_type == "sanity.fileAsset" && originalFilename == $file] | order(_createdAt desc)[0]{ url }
+  *[
+    _type == "sanity.fileAsset" &&
+    originalFilename == $file &&
+    mimeType == "application/pdf" &&
+    source.name == $source
+  ] | order(_createdAt desc)[0]{ url }
 `)

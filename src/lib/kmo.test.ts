@@ -5,7 +5,7 @@ import {
   formatEuro,
   formatPriceRange,
   isKmoMock,
-  isSheetFilename,
+  sheetFilenames,
   packageAnchor,
   packageNumber,
   sheetFilename,
@@ -40,14 +40,18 @@ describe("sheet filenames", () => {
     expect(slugify("Één tool, géén Excel!")).toBe("een-tool-geen-excel");
   });
 
-  it("produces names the PDF route accepts, and nothing else", () => {
+  it("numbers each package's sheet and links it under /kmo", () => {
     const file = sheetFilename(1, "Klantenportaal");
     expect(file).toBe("fousa-pakket-2-klantenportaal.pdf");
-    expect(isSheetFilename(file)).toBe(true);
-    expect(isSheetFilename(ALL_SHEETS_FILENAME)).toBe(true);
-    expect(isSheetFilename("cv-en.pdf")).toBe(false);
-    expect(isSheetFilename("fousa-pakket-1-../../x.pdf")).toBe(false);
     expect(sheetHref(file)).toBe("/kmo/fousa-pakket-2-klantenportaal.pdf");
+  });
+
+  it("lists exactly the sheets the PDF route may serve", () => {
+    expect(sheetFilenames(["Werkbon- en inspectie-app", "Klantenportaal"])).toEqual([
+      "fousa-pakket-1-werkbon-en-inspectie-app.pdf",
+      "fousa-pakket-2-klantenportaal.pdf",
+      ALL_SHEETS_FILENAME,
+    ]);
   });
 });
 

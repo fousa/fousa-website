@@ -876,7 +876,7 @@ export type GALLERY_SHOTS_QUERY_RESULT = Array<{
 
 // Source: src/sanity/queries/kmo.ts
 // Variable: KMO_PDF_QUERY
-// Query: *[_type == "sanity.fileAsset" && originalFilename == $file] | order(_createdAt desc)[0]{ url }
+// Query: *[    _type == "sanity.fileAsset" &&    originalFilename == $file &&    mimeType == "application/pdf" &&    source.name == $source  ] | order(_createdAt desc)[0]{ url }
 export type KMO_PDF_QUERY_RESULT = {
   url: string | null;
 } | null;
@@ -1220,7 +1220,7 @@ declare module "@sanity/client" {
     '\n  *[_type == "project" && defined(slug.current) && visible != false]{\n    "slug": slug.current\n  }\n': CASE_STUDY_SLUGS_QUERY_RESULT;
     '\n  *[_id == "emptyStates"][0]{\n    overrides[]{\n      filters,\n      headline,\n      body\n    }\n  }\n': EMPTY_STATES_QUERY_RESULT;
     '\n  *[_type == "project" && visible != false && count(gallery) > 0] | order(year desc, _updatedAt desc) {\n    "slug": slug.current,\n    "projectName": name,\n    "hasBody": count(body.en) > 0,\n    "gallery": gallery[]{\n      _key,\n      frame,\n      caption,\n      "image": image{\n        ...,\n        "dimensions": asset->metadata.dimensions\n      }\n    }\n  }\n': GALLERY_SHOTS_QUERY_RESULT;
-    '\n  *[_type == "sanity.fileAsset" && originalFilename == $file] | order(_createdAt desc)[0]{ url }\n': KMO_PDF_QUERY_RESULT;
+    '\n  *[\n    _type == "sanity.fileAsset" &&\n    originalFilename == $file &&\n    mimeType == "application/pdf" &&\n    source.name == $source\n  ] | order(_createdAt desc)[0]{ url }\n': KMO_PDF_QUERY_RESULT;
     '\n  *[_type == "project" && visible != false && count(gallery) > 0]\n    | order((state == "active") desc, year desc)[0...$n]{\n      "frame": gallery[0].frame,\n      "image": gallery[0].image\n    }\n': FEATURED_SHOTS_QUERY_RESULT;
     '\n  *[_type == "project" && slug.current == $slug && visible != false][0]{\n    "shots": gallery[0..3]{\n      "frame": frame,\n      "image": image\n    }\n  }\n': CASE_SHOTS_QUERY_RESULT;
     '\n  *[_id == "profile"][0]{\n    name,\n    tagline,\n    roleLine,\n    filterIntro,\n    aboutHeadline,\n    bio,\n    "portraitUrl": portrait.asset->url,\n    beyondCode[]{\n      title,\n      body\n    },\n    location,\n    email,\n    socialLinks,\n    "cvEnUrl": cvEn.asset->url,\n    "cvNlUrl": cvNl.asset->url,\n    vatNumber,\n    copyrightYear\n  }\n': PROFILE_QUERY_RESULT;

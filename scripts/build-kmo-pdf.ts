@@ -1,8 +1,9 @@
 /**
  * Render the KMO sales sheets from the page copy in the repo
  * (`src/lib/kmo-content.ts`) and upload them to Sanity as file assets: one
- * PDF per package plus one combined file. The site serves the newest upload
- * of each filename under `/kmo/<file>` (see `app/kmo/[file]/route.ts`).
+ * PDF per package plus one combined file, stamped with `KMO_PDF_SOURCE`.
+ * The site serves the newest such upload of each filename under
+ * `/kmo/<file>` (see `app/kmo/[file]/route.ts`).
  *
  * Run with:  pnpm kmo:pdf
  * Dry run:   pnpm kmo:pdf:dry   (renders into a temp folder, uploads nothing)
@@ -20,7 +21,7 @@ import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {getCliClient} from 'sanity/cli'
-import {ALL_SHEETS_FILENAME, sheetFilename} from '../src/lib/kmo'
+import {ALL_SHEETS_FILENAME, KMO_PDF_SOURCE, sheetFilename} from '../src/lib/kmo'
 import {KMO, type KmoPackage} from '../src/lib/kmo-content'
 import {renderAllSheets, renderSheet, type SheetPackage} from '../src/lib/kmo-sheet'
 
@@ -103,6 +104,8 @@ async function buildKmoPdfs() {
       await client.assets.upload('file', readFileSync(r.path), {
         filename: r.file,
         contentType: 'application/pdf',
+        // The PDF route only serves uploads with this source (KMO_PDF_QUERY).
+        source: {name: KMO_PDF_SOURCE, id: r.file},
       })
     }
     console.log(
