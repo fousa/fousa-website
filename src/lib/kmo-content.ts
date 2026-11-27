@@ -58,7 +58,8 @@ export const KMO = {
     'Werkbon-apps, klantenportalen en interne tools voor installateurs en aannemers. Vaste prijsvork, maandelijks onderhoud en jij blijft eigenaar van alles.',
   intro:
     'Ik bouw werkbon-apps, klantenportalen en interne tools voor installateurs en aannemers. Vaste prijsvork, maandelijks onderhoud, jij blijft eigenaar.',
-  overviewNote: 'Elk pakket start met een verkenning van 1 à 2 dagen',
+  // Non-breaking spaces keep "1 à 2" on one line under the narrow overview.
+  overviewNote: 'Elk pakket start met een verkenning van 1\u00a0à\u00a02 dagen',
   ctaNote: 'Eerst een gesprek van 20 minuten, op een moment dat jou past',
   packagesNote: 'Start klein met één workflow, breid later uit.',
   packages: [

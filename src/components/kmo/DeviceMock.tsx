@@ -61,7 +61,7 @@ function Phone() {
 /** Safari window: traffic lights, an address field, then the app's screen. */
 function Browser({ kind }: { kind: "portal" | "tool" }) {
   return (
-    <div className="flex h-[172px] w-[268px] flex-col overflow-hidden rounded-lg border border-[#d4d4d8] bg-bg dark:border-[#3f3f46]">
+    <div className="flex h-[172px] w-[268px] flex-col overflow-hidden rounded-lg border border-line bg-bg">
       <div className="flex h-6 shrink-0 items-center gap-1 border-b border-line bg-surface px-2">
         <span className="size-[7px] rounded-full bg-[#ff5f57]" />
         <span className="size-[7px] rounded-full bg-[#febc2e]" />
