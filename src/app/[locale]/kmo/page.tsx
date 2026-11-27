@@ -3,8 +3,9 @@
  * in the sitemap, but not in the nav; its JSON-LD describes the packages as
  * a Service with one Offer each.
  *
- * Hero with a package overview, the packages (each with its pain points and
- * sales-sheet PDF), recent work with a link to the full log (plus a client
+ * Hero with a package overview, the packages (each with its pain points or
+ * what you get, and its sales-sheet PDF; the Starter also books the free
+ * intro call), recent work with a link to the full log (plus a client
  * quote once there is one), how an engagement runs, why work with me, a
  * short FAQ and the dark contact panel, whose main link opens the booking
  * agenda with email and phone as the alternatives. All copy lives in
@@ -25,8 +26,8 @@ import {
   ALL_SHEETS_FILENAME,
   KMO_PATH,
   KMO_URL,
+  formatBuildPrice,
   formatEuro,
-  formatPriceRange,
   packageAnchor,
   packageNumber,
   sheetFilename,
@@ -65,6 +66,23 @@ const ARROW = (
     &nbsp;→
   </span>
 );
+
+/** A package card's bullet list under its small label ("Herken je dit?", "Wat je krijgt"). */
+function CardList({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div className="mt-8">
+      <p className={LABEL}>{label}</p>
+      <ul role="list" className="mt-3 flex flex-col gap-2">
+        {items.map((item, i) => (
+          <li key={`${i}-${item}`} className="flex gap-2.5 text-pretty text-[14px] leading-[1.5] text-text">
+            <span aria-hidden className="mt-[0.6em] size-[5px] shrink-0 rounded-full bg-faint" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -245,7 +263,8 @@ export default async function KmoPage({
           {page.packagesNote && (
             <p className="mt-3 max-w-[560px] text-pretty text-[15px] leading-[1.55] text-text">{page.packagesNote}</p>
           )}
-          <div className="mt-8 grid max-w-[640px] grid-cols-1 gap-x-8 gap-y-14 lg:max-w-none lg:grid-cols-3">
+          {/* Four cards: one column, then two by two, all four side by side only once they fit. */}
+          <div className="mt-8 grid max-w-[640px] grid-cols-1 gap-x-8 gap-y-14 lg:max-w-none lg:grid-cols-2 2xl:grid-cols-4">
             {packages.map((p) => {
               const features = p.features.filter((f) => !f.sheetOnly);
               return (
@@ -265,19 +284,8 @@ export default async function KmoPage({
                   </h3>
                   {p.summary && <p className="mt-2 text-[15px] leading-[1.55] text-text">{p.summary}</p>}
                   {p.audience && <p className="mt-2 text-[13px] leading-[1.5] text-muted">{p.audience}</p>}
-                  {p.painPoints.length > 0 && (
-                    <div className="mt-8">
-                      <p className={LABEL}>Herken je dit?</p>
-                      <ul role="list" className="mt-3 flex flex-col gap-2">
-                        {p.painPoints.map((point, i) => (
-                          <li key={`${i}-${point}`} className="flex gap-2.5 text-pretty text-[14px] leading-[1.5] text-text">
-                            <span aria-hidden className="mt-[0.6em] size-[5px] shrink-0 rounded-full bg-faint" />
-                            {point}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                  {p.painPoints.length > 0 && <CardList label="Herken je dit?" items={p.painPoints} />}
+                  {p.points && p.points.length > 0 && <CardList label="Wat je krijgt" items={p.points} />}
                   {features.length > 0 && (
                     <dl className="mt-8">
                       {features.map((f) => (
@@ -294,27 +302,45 @@ export default async function KmoPage({
                     <p className="flex flex-col gap-1">
                       <span className="font-display text-[24px] font-bold tracking-[-0.02em] text-ink">
                         <span className="sr-only">Bouw: </span>
-                        {formatPriceRange(p.priceFrom, p.priceTo)}
+                        {formatBuildPrice(p.priceFrom, p.priceTo)}
                       </span>
                       {p.maintenanceFrom != null && (
                         <span className="text-[13px] leading-[1.5] text-muted">
-                          Onderhoud en hosting vanaf {formatEuro(p.maintenanceFrom)} per maand · excl. btw
+                          {p.maintenanceNote
+                            ? `Onderhoud vanaf ${formatEuro(p.maintenanceFrom)} per maand (${p.maintenanceNote})`
+                            : `Onderhoud en hosting vanaf ${formatEuro(p.maintenanceFrom)} per maand`}{" "}
+                          · excl. btw
                         </span>
                       )}
                     </p>
-                    <OutboundLink
-                      kind="pdf"
-                      href={sheetHref(p.pdfFile)}
-                      locale={locale}
-                      download
-                      className={ARROW_LINK}
-                    >
-                      {/* One span: flex would trim the spaces around the sr-only part. */}
-                      <span>
-                        Download het verkoopblad<span className="sr-only"> van {p.name}</span> (PDF)
-                      </span>
-                      {ARROW}
-                    </OutboundLink>
+                    <div className="flex flex-col">
+                      {/* The same booking agenda as the hero, or the contact panel without one. */}
+                      {p.cta &&
+                        (booking ? (
+                          <OutboundLink kind="booking" href={booking} locale={locale} className={ARROW_LINK}>
+                            {p.cta}
+                            {ARROW}
+                          </OutboundLink>
+                        ) : (
+                          <a href="#verkenning" className={ARROW_LINK}>
+                            {p.cta}
+                            {ARROW}
+                          </a>
+                        ))}
+                      <OutboundLink
+                        kind="pdf"
+                        href={sheetHref(p.pdfFile)}
+                        locale={locale}
+                        download
+                        className={ARROW_LINK}
+                      >
+                        {/* One span: flex would trim the spaces around the sr-only part. */}
+                        <span>
+                          Download het verkoopblad<span className="sr-only"> van {p.name}</span> (PDF)
+                        </span>
+                        {ARROW}
+                      </OutboundLink>
+                    </div>
                   </div>
                 </article>
               );

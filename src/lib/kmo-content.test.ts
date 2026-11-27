@@ -13,6 +13,7 @@ function allStrings(value: unknown): string[] {
 describe('KMO content', () => {
   it('keeps the agreed package prices', () => {
     expect(KMO.packages.map((p) => [p.priceFrom, p.priceTo, p.maintenanceFrom])).toEqual([
+      [3500, null, 95],
       [12500, 25000, 160],
       [15000, 25000, 190],
       [7500, 15000, 95],
@@ -24,11 +25,22 @@ describe('KMO content', () => {
     expect(dashed).toEqual([])
   })
 
-  it('gives each package two or three pain points and one note per step', () => {
+  it('gives each package two or three pain points, or its points, and one note per step', () => {
     for (const p of KMO.packages) {
-      expect(p.painPoints.length).toBeGreaterThanOrEqual(2)
-      expect(p.painPoints.length).toBeLessThanOrEqual(3)
-      expect(p.stepNotes).toHaveLength(KMO.steps.length)
+      if (p.points?.length) {
+        expect(p.painPoints).toEqual([])
+      } else {
+        expect(p.painPoints.length).toBeGreaterThanOrEqual(2)
+        expect(p.painPoints.length).toBeLessThanOrEqual(3)
+      }
+      expect(p.stepNotes).toHaveLength((p.stepTitles ?? KMO.steps).length)
     }
+  })
+
+  it('opens with the Starter, which books the free intro call', () => {
+    const [starter] = KMO.packages
+    expect(starter.shortName).toBe('Starter')
+    expect(starter.cta).toBe('Plan een gratis kennismaking')
+    expect(KMO.packages.slice(1).every((p) => !p.cta)).toBe(true)
   })
 })

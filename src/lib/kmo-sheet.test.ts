@@ -52,6 +52,30 @@ describe("renderSheet", () => {
     expect(html).not.toContain("<altijd>");
   });
 
+  it("lists points under \"Wat je krijgt\" and takes the package's own steps, price and CTA", () => {
+    const starter = renderSheet(
+      {
+        ...pkg,
+        painPoints: [],
+        points: ["Eén workflow", "Later uitbreiden"],
+        priceTo: null,
+        steps: ["Kennismaking", "Bouw"],
+        cta: "Plan een gratis kennismaking",
+      },
+      0,
+      4,
+      common,
+    );
+    expect(starter).toContain("Wat je krijgt");
+    expect(starter).toContain("<span>Eén workflow</span>");
+    expect(starter).not.toContain("Apart per klant");
+    expect(starter).toContain(">vanaf €15.000</span>");
+    expect(starter).toContain(">Kennismaking</span>");
+    expect(starter).not.toContain(">Verkenning</span>");
+    expect(starter).toContain("Plan een gratis kennismaking<span");
+    expect(starter).not.toContain("Plan een verkenning");
+  });
+
   it("omits optional parts that are empty", () => {
     const bare = renderSheet({ ...pkg, painPoints: [] }, 0, 1, { ...common, phone: null });
     expect(bare).not.toContain("Herken je dit?");

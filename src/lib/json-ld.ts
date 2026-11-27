@@ -49,16 +49,20 @@ export type KmoOfferInput = {
   name: string
   summary?: string | null
   priceFrom: number
-  priceTo: number
+  /** No upper end: the Offer gives only a minimum price ("vanaf"). */
+  priceTo?: number | null
   maintenanceFrom?: number | null
+  /** What the maintenance covers, as on the card. */
+  maintenanceNote?: string | null
   /** In-page anchor of the package card ("pakket-1"). */
   anchor: string
 }
 
 /**
  * Builds the JSON-LD Service for the KMO page: one Offer per package with its
- * build price range and, when set, the monthly maintenance price. Prices are
- * excl. VAT, as on the page. The provider is the site-wide Person.
+ * build price range (or only a minimum, for "vanaf") and, when set, the
+ * monthly maintenance price. Prices are excl. VAT, as on the page. The
+ * provider is the site-wide Person.
  */
 export function buildKmoServiceJsonLd({
   name,
@@ -102,7 +106,7 @@ export function buildKmoServiceJsonLd({
             '@type': 'PriceSpecification',
             name: 'Bouw',
             minPrice: p.priceFrom,
-            maxPrice: p.priceTo,
+            ...(p.priceTo != null && {maxPrice: p.priceTo}),
             priceCurrency: 'EUR',
             valueAddedTaxIncluded: false,
           },
@@ -111,6 +115,7 @@ export function buildKmoServiceJsonLd({
                 {
                   '@type': 'UnitPriceSpecification',
                   name: 'Onderhoud en hosting',
+                  ...(p.maintenanceNote && {description: p.maintenanceNote}),
                   minPrice: p.maintenanceFrom,
                   priceCurrency: 'EUR',
                   valueAddedTaxIncluded: false,

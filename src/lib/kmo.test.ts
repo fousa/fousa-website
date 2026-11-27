@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   ALL_SHEETS_FILENAME,
+  formatBuildPrice,
   formatEuro,
   formatPriceRange,
   isKmoMock,
@@ -32,6 +33,11 @@ describe("formatEuro / formatPriceRange", () => {
     expect(formatPriceRange(7500, 15000)).toBe("€7.500 – €15.000");
     expect(formatPriceRange(5000, 5000)).toBe("€5.000");
   });
+
+  it("gives a build price without an upper end as \"vanaf\"", () => {
+    expect(formatBuildPrice(3500, null)).toBe("vanaf €3.500");
+    expect(formatBuildPrice(7500, 15000)).toBe("€7.500 – €15.000");
+  });
 });
 
 describe("sheet filenames", () => {
@@ -57,7 +63,7 @@ describe("sheet filenames", () => {
 
 describe("isKmoMock", () => {
   it("accepts only the known mocks", () => {
-    expect(["phone", "portal", "tool"].every(isKmoMock)).toBe(true);
+    expect(["phone", "portal", "tool", "starter"].every(isKmoMock)).toBe(true);
     expect(isKmoMock("tablet")).toBe(false);
     expect(isKmoMock(null)).toBe(false);
   });

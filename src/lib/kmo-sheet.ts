@@ -10,8 +10,8 @@
  */
 import {
   KMO_URL,
+  formatBuildPrice,
   formatEuro,
-  formatPriceRange,
   packageNumber,
   type KmoMock,
 } from "./kmo";
@@ -25,12 +25,19 @@ export type SheetPackage = {
   intro: string;
   painPoints: string[];
   features: SheetFeature[];
+  /** "Wat je krijgt" as bullets, in place of the feature rows. */
+  points?: string[];
   priceFrom: number;
-  priceTo: number;
+  /** No upper end: "vanaf". */
+  priceTo: number | null;
   maintenanceFrom: number;
   ownershipNote: string;
-  /** One short line per step, aligned with `SheetCommon.steps`. */
+  /** Timeline titles for this package, in place of `SheetCommon.steps`. */
+  steps?: string[];
+  /** One short line per step, aligned with `steps` or `SheetCommon.steps`. */
   stepNotes: string[];
+  /** Call to action in the price block, in place of `SheetCommon.cta`. */
+  cta?: string;
   mock: KmoMock;
   /** Device-mock markup from `kmo/mocks/<mock>.html`. Trusted, inserted as is. */
   mockHtml: string;
@@ -103,6 +110,20 @@ const FOOT = `</body>
 </html>
 `;
 
+/** A labelled bullet list in the sheet's left column ("Herken je dit?", "Wat je krijgt"). */
+function bulletList(label: string, items: string[]): string {
+  return `
+      <div style="border-top: 1px solid #E4E4E7; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
+        <h2 style="${EYEBROW}">${e(label)}</h2>
+${items
+  .map(
+    (p) =>
+      `        <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.5; color: #3F3F46"><span style="color: #71717A">—</span><span>${e(p)}</span></div>`,
+  )
+  .join("\n")}
+      </div>`;
+}
+
 /** The `.sheet` element for one package (no document wrapper). */
 export function renderSheetBody(
   pkg: SheetPackage,
@@ -110,18 +131,7 @@ export function renderSheetBody(
   total: number,
   common: SheetCommon,
 ): string {
-  const painPoints = pkg.painPoints.length
-    ? `
-      <div style="border-top: 1px solid #E4E4E7; padding-top: 12px; display: flex; flex-direction: column; gap: 6px">
-        <h2 style="${EYEBROW}">Herken je dit?</h2>
-${pkg.painPoints
-  .map(
-    (p) =>
-      `        <div style="display: flex; gap: 10px; font-size: 16px; line-height: 1.5; color: #3F3F46"><span style="color: #71717A">—</span><span>${e(p)}</span></div>`,
-  )
-  .join("\n")}
-      </div>`
-    : "";
+  const painPoints = pkg.painPoints.length ? bulletList("Herken je dit?", pkg.painPoints) : "";
 
   // The phone mock is narrower than the browser ones, leaving room for wider labels.
   const labelWidth = pkg.mock === "phone" ? 128 : 112;
@@ -132,7 +142,17 @@ ${pkg.painPoints
     )
     .join("\n");
 
-  const steps = common.steps
+  // A package with points lists those under "Wat je krijgt" instead of feature rows.
+  const offer = pkg.points?.length
+    ? bulletList("Wat je krijgt", pkg.points)
+    : `
+      <div style="border-top: 1px solid #E4E4E7; padding-top: 12px; display: flex; flex-direction: column">
+        <h2 style="${EYEBROW}">Wat je krijgt</h2>
+${features}
+      </div>`;
+
+  const stepTitles = pkg.steps ?? common.steps;
+  const steps = stepTitles
     .map((title, i) => {
       const dot = i === 0 ? `<span style="width: 7px; height: 7px; border-radius: 50%; background: var(--accent)"></span>` : "";
       const number = i === 0
@@ -165,17 +185,13 @@ ${pkg.painPoints
   <p style="margin: 14px 0 0; max-width: 560px; font-size: 16px; line-height: 1.6; color: #3F3F46; text-wrap: pretty">${e(pkg.intro)}</p>
 
   <div style="margin-top: 28px; display: flex; gap: 32px; align-items: flex-start">
-    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 20px">${painPoints}
-      <div style="border-top: 1px solid #E4E4E7; padding-top: 12px; display: flex; flex-direction: column">
-        <h2 style="${EYEBROW}">Wat je krijgt</h2>
-${features}
-      </div>
+    <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 20px">${painPoints}${offer}
     </div>
 
 ${pkg.mockHtml.trimEnd()}
   </div>
 
-  <div style="margin-top: auto; padding-top: 28px; display: grid; grid-template-columns: repeat(${Math.max(common.steps.length, 1)}, minmax(0, 1fr)); gap: 16px">
+  <div style="margin-top: auto; padding-top: 28px; display: grid; grid-template-columns: repeat(${Math.max(stepTitles.length, 1)}, minmax(0, 1fr)); gap: 16px">
 ${steps}
   </div>
 
@@ -183,7 +199,7 @@ ${steps}
     <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
       <div style="display: flex; flex-direction: column; gap: 4px">
         <span style="${LABEL}">Bouw</span>
-        <span style="font-family: ${DISPLAY}; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap">${formatPriceRange(pkg.priceFrom, pkg.priceTo)}</span>
+        <span style="font-family: ${DISPLAY}; font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap">${formatBuildPrice(pkg.priceFrom, pkg.priceTo)}</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 4px; text-align: right">
         <span style="${LABEL}">Onderhoud en hosting</span>
@@ -192,7 +208,7 @@ ${steps}
     </div>
     <p style="margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #C2C2C8">${e(ownership)}</p>
     <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid #2A2A2E; display: flex; justify-content: space-between; align-items: baseline; gap: 16px">
-      <a href="${KMO_URL}#verkenning" style="font-family: ${DISPLAY}; font-size: 16px; font-weight: 600">${e(common.cta)}<span style="color: var(--accent)"> →</span></a>
+      <a href="${KMO_URL}#verkenning" style="font-family: ${DISPLAY}; font-size: 16px; font-weight: 600">${e(pkg.cta ?? common.cta)}<span style="color: var(--accent)"> →</span></a>
       <span style="font-size: 13px; color: #C2C2C8">${e(common.signature)} · <a href="mailto:${e(common.email)}">${e(common.email)}</a>${phone}</span>
     </div>
   </div>

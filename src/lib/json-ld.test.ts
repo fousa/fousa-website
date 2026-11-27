@@ -13,6 +13,7 @@ describe('buildKmoServiceJsonLd', () => {
     packages: [
       {name: 'Werkbon- en inspectie-app', summary: 'Op je gsm.', priceFrom: 12500, priceTo: 25000, maintenanceFrom: 160, anchor: 'pakket-1'},
       {name: 'Interne tool', priceFrom: 7500, priceTo: 15000, maintenanceFrom: null, anchor: 'pakket-2'},
+      {name: 'Starter', priceFrom: 3500, priceTo: null, maintenanceFrom: 95, maintenanceNote: 'hosting en updates', anchor: 'pakket-3'},
     ],
   })
   const offers = jsonLd.hasOfferCatalog.itemListElement
@@ -24,7 +25,7 @@ describe('buildKmoServiceJsonLd', () => {
   })
 
   it('lists one Offer per package, linked to its card', () => {
-    expect(offers.map((o) => o.name)).toEqual(['Werkbon- en inspectie-app', 'Interne tool'])
+    expect(offers.map((o) => o.name)).toEqual(['Werkbon- en inspectie-app', 'Interne tool', 'Starter'])
     expect(offers[0].url).toBe(`${URL}#pakket-1`)
     expect(offers[0].itemOffered).toEqual({'@type': 'Service', name: 'Werkbon- en inspectie-app', description: 'Op je gsm.'})
   })
@@ -39,5 +40,13 @@ describe('buildKmoServiceJsonLd', () => {
   it('leaves out maintenance when a package has none', () => {
     expect(offers[1].priceSpecification).toHaveLength(1)
     expect(offers[1].itemOffered).not.toHaveProperty('description')
+  })
+
+  it('gives only a minimum build price without an upper end, and describes the maintenance', () => {
+    const [build, maintenance] = offers[2].priceSpecification
+    expect(build).toMatchObject({minPrice: 3500})
+    expect(build).not.toHaveProperty('maxPrice')
+    expect(maintenance).toMatchObject({minPrice: 95, description: 'hosting en updates'})
+    expect(offers[0].priceSpecification[1]).not.toHaveProperty('description')
   })
 })

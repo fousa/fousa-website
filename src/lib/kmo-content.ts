@@ -22,18 +22,26 @@ export type KmoPackage = {
   /** Sheet header and PDF filename. */
   shortName: string
   summary: string
-  audience: string
+  audience?: string
   features: KmoFeature[]
-  /** Build price range and monthly maintenance, in whole euros excl. VAT. */
+  /** "Wat je krijgt" as plain bullets, on the card and the sheet: for a package without feature rows. */
+  points?: string[]
+  /** Build price range and monthly maintenance, in whole euros excl. VAT. No `priceTo`: "vanaf". */
   priceFrom: number
-  priceTo: number
+  priceTo: number | null
   maintenanceFrom: number
+  /** What the maintenance covers, in brackets after its price on the card. */
+  maintenanceNote?: string
+  /** A booking link on the card (and the sheet's call to action) instead of "Plan een verkenning". */
+  cta?: string
   mock: KmoMock
   /** "Herken je dit?": on the package card and the sheet (max. 4 fit the sheet). */
   painPoints: string[]
   sheetHeadline: string
   sheetIntro: string
-  /** One short line per step, same order as `steps`, in the sheet's timeline. */
+  /** The sheet's timeline titles, when this package does not run through `steps`. */
+  stepTitles?: string[]
+  /** One short line per step, same order as `steps` (or `stepTitles`), in the sheet's timeline. */
   stepNotes: string[]
   /** Follows "Alle prijzen exclusief btw." in the sheet's price block. */
   ownershipNote: string
@@ -59,10 +67,43 @@ export const KMO = {
   intro:
     'Ik bouw werkbon-apps, klantenportalen en interne tools voor installateurs en aannemers. Vaste prijsvork, maandelijks onderhoud, jij blijft eigenaar.',
   // Non-breaking spaces keep "1 à 2" on one line under the narrow overview.
-  overviewNote: 'Elk pakket start met een verkenning van 1\u00a0à\u00a02 dagen',
+  overviewNote:
+    'De Starter begint met een gratis kennismaking, de andere pakketten met een verkenning van 1\u00a0à\u00a02 dagen',
   ctaNote: 'Eerst een gesprek van 20 minuten, op een moment dat jou past',
   packagesNote: 'Start klein met één workflow, breid later uit.',
   packages: [
+    {
+      name: 'Starter: één workflow, snel digitaal',
+      shortName: 'Starter',
+      summary:
+        'Begin klein. We pakken samen het proces aan dat je nu het meest tijd kost, zoals papieren werkbonnen, een Excel dat niemand meer snapt of klanten die bellen hoe ver het staat. Binnen enkele weken heb je een eenvoudige tool die je team elke dag gebruikt.',
+      features: [],
+      points: [
+        'Start met een gratis kennismaking van een uur, daarna krijg je een vaste prijs',
+        'Eén workflow, op maat van jouw zaak',
+        'Werkt op gsm, tablet en computer',
+        'Jij blijft eigenaar van alles',
+        'Later uitbreiden kan altijd',
+      ],
+      priceFrom: 3500,
+      priceTo: null,
+      maintenanceFrom: 95,
+      maintenanceNote: 'hosting, updates, support en kleine aanpassingen, minimaal 12 maanden',
+      cta: 'Plan een gratis kennismaking',
+      mock: 'starter',
+      sheetHeadline: 'Eén workflow, snel digitaal',
+      sheetIntro:
+        'Begin klein. We pakken samen het proces aan dat je nu het meest tijd kost, zoals papieren werkbonnen, een Excel dat niemand meer snapt of klanten die bellen hoe ver het staat. Binnen enkele weken heb je een eenvoudige tool die je team elke dag gebruikt.',
+      painPoints: [],
+      stepTitles: ['Kennismaking', 'Bouw', 'Livegang', 'Onderhoud'],
+      stepNotes: [
+        'Gratis, een uur. Daarna een vaste prijs.',
+        'Binnen enkele weken',
+        'Op gsm, tablet en computer',
+        'Hosting, updates, support en kleine aanpassingen',
+      ],
+      ownershipNote: 'Onderhoud minimaal 12 maanden. Jij blijft eigenaar van alles.',
+    },
     {
       name: 'Werkbon- en inspectie-app',
       shortName: 'Werkbon- en inspectie-app',
@@ -190,7 +231,7 @@ export const KMO = {
   steps: [
     {
       title: 'Verkenning',
-      body: '1 à 2 dagen samen kijken hoe jullie nu werken. Je krijgt een voorstel: wat we bouwen, in welke fases, en wat het kost. €1.250, verrekend als je doorgaat.',
+      body: 'Voor de drie grotere pakketten kijken we 1 à 2 dagen samen hoe jullie nu werken. Je krijgt een voorstel: wat we bouwen, in welke fases, en wat het kost. €1.250, verrekend als je doorgaat. De Starter begint met een gratis kennismaking van een uur, daarna krijg je een vaste prijs.',
     },
     {
       title: 'Bouw in fases',
@@ -251,7 +292,7 @@ export const KMO = {
   contactTitle: 'Plan een verkenning',
   contactBadge: 'Beschikbaar voor een verkenning',
   contactBody:
-    'We starten met een gesprek van 20 minuten. Je vertelt hoe jullie nu werken en waar het knelt, en ik zeg eerlijk of een verkenning zin heeft. Dan plannen we 1 à 2 dagen om het samen uit te zoeken.',
+    'We starten met een gesprek van 20 minuten. Je vertelt hoe jullie nu werken en waar het knelt, en ik zeg eerlijk of een verkenning zin heeft. Dan plannen we 1 à 2 dagen om het samen uit te zoeken. Voor de Starter is dat niet nodig: die begint met een gratis kennismaking van een uur.',
   /** The agenda link for the 20-minute intro call: [AGENDALINK]. Until it is
    *  set, the hero button and the contact panel fall back to email. */
   bookingUrl: null as string | null,

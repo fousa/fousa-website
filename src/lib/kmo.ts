@@ -14,10 +14,10 @@ export const KMO_PATH = "/kmo";
 export const KMO_URL = `https://fousa.be/nl${KMO_PATH}`;
 
 /** Which decorative device mock a package card and sheet show. */
-export type KmoMock = "phone" | "portal" | "tool";
+export type KmoMock = "phone" | "portal" | "tool" | "starter";
 
 export function isKmoMock(value: unknown): value is KmoMock {
-  return value === "phone" || value === "portal" || value === "tool";
+  return value === "phone" || value === "portal" || value === "tool" || value === "starter";
 }
 
 /** Two-digit display number for the package at `index`: 0 → "01". */
@@ -39,6 +39,11 @@ export function formatEuro(amount: number): string {
 /** "€12.500 – €25.000", or a single price when both ends match. */
 export function formatPriceRange(from: number, to: number): string {
   return from === to ? formatEuro(from) : `${formatEuro(from)} – ${formatEuro(to)}`;
+}
+
+/** A package's build price: its range, or "vanaf €3.500" without an upper end. */
+export function formatBuildPrice(from: number, to: number | null): string {
+  return to == null ? `vanaf ${formatEuro(from)}` : formatPriceRange(from, to);
 }
 
 /** Lowercase ASCII slug: "Werkbon- en inspectie-app" → "werkbon-en-inspectie-app". */
