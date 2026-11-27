@@ -11,6 +11,15 @@
         ],
         "createdAt": "2026-11-27T10:13:08.454Z",
         "reason": "Project design system: Inter, Space Grotesk and Space Mono are the site-wide fonts (src/app/layout.tsx); the sales sheet mirrors them by design, line predates this session (a69e58a)"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "kmo/mocks/starter.html"
+        ],
+        "createdAt": "2026-11-27T10:44:04.862Z",
+        "reason": "Decorative Safari address bar in a sales-sheet device mock: 24px tall like tool.html and portal.html, text centred with ~25px either side in the rendered sheet; a taller field would break the toolbar match"
       }
     ]
   }
